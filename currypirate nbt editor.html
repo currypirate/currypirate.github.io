@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Web NBT Editor</title>
+<style>
+:root{--bg:#14171a;--panel:#1c2024;--raise:#252a30;--line:#323941;--text:#e8ecef;--dim:#93a0ab;--accent:#5fbf5f;--accent-ink:#08210b;--sel:#24402a;--name:#e8ecef;--val:#f3c76b;--danger:#ff8a80;color-scheme:dark}
+@media(prefers-color-scheme:light){:root{--bg:#f4f6f3;--panel:#fff;--raise:#eef1ec;--line:#d6dbd3;--text:#1d2320;--dim:#5d6a62;--accent:#2f8f3a;--accent-ink:#fff;--sel:#d8eeda;--name:#1d2320;--val:#8a5300;--danger:#b3261e;color-scheme:light}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;display:flex;flex-direction:column;height:100vh;height:100dvh;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,sans-serif}
+button,select,input,textarea{font:inherit;color:var(--text);background:var(--raise);border:1px solid var(--line);border-radius:8px;padding:7px 12px}
+button{cursor:pointer}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+input[type=checkbox]{accent-color:var(--accent)}
+.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+header{background:var(--panel);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;flex-direction:column;gap:8px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.brand{display:flex;align-items:center;gap:9px;margin:0 10px 0 0;font-size:16px}
+.push{margin-left:auto}
+#search{flex:1;min-width:120px;max-width:340px}
+main{flex:1;display:flex;min-height:0}
+#tabs{display:flex;flex:none;overflow-x:auto;gap:4px;padding:6px 8px 0;background:var(--panel);border-bottom:1px solid var(--line)}
+.tab{display:flex;flex:none;align-items:center;border:1px solid var(--line);border-bottom:0;border-radius:8px 8px 0 0;color:var(--dim)}
+.tab.on{background:var(--bg);color:var(--text);box-shadow:inset 0 2px 0 var(--accent)}
+.tab button{background:none;border:0;color:inherit;border-radius:6px}
+.tab .name-btn{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:6px 4px 6px 12px}
+.tab .x{padding:4px 9px}
+#side{width:290px;flex:none;display:flex;flex-direction:column;background:var(--panel);border-right:1px solid var(--line)}
+#filter{margin:10px}
+#list{overflow:auto;flex:1;padding:0 6px 10px}
+.item{display:block;width:100%;text-align:left;background:none;border-color:transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-top:5px;padding-bottom:5px}
+.item.sel{background:var(--sel);font-weight:600}
+#tree{flex:1;overflow:auto;padding:14px;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+footer{background:var(--panel);border-top:1px solid var(--line);padding:6px 14px;color:var(--dim);font-size:12px;overflow-wrap:anywhere}
+.row{display:flex;gap:8px;align-items:center;padding:3px 6px;border-radius:6px;white-space:nowrap}
+.row:hover{background:var(--raise)}
+.tw{width:16px;flex:none;text-align:center;cursor:pointer;color:var(--dim)}
+.badge{font:600 10px/1 system-ui,sans-serif;padding:4px 6px;border-radius:4px;color:#10151a;background:#9fc5e8}
+.t5,.t6{background:#c9b3f0}.t8{background:#f6c28b}.t9{background:#8fd9c8}.t10{background:#9fdc9f}.t7,.t11,.t12{background:#f0a8bd}
+.name{color:var(--name);font-weight:600}
+.val{color:var(--val);cursor:pointer;overflow:hidden;text-overflow:ellipsis;max-width:55vw}
+.acts{display:flex;gap:4px;margin-left:6px;opacity:.55}
+.row:hover .acts,.row:focus-within .acts{opacity:1}
+.acts button{padding:1px 8px;font-size:12px}
+.kids{margin-left:13px;padding-left:10px;border-left:1px solid var(--line)}
+.addrow{display:block;margin:4px 0 6px 24px;padding:3px 10px;font-size:12px;background:none;border-style:dashed;color:var(--dim)}
+.hit{outline:2px solid var(--val)}
+.welcome{max-width:520px;margin:6vh auto 0;padding:36px 24px;text-align:center;border:2px dashed var(--line);border-radius:16px;background:var(--panel);font-family:system-ui,sans-serif}
+.welcome h2{margin:0 0 6px;font-size:20px}
+.welcome p{color:var(--dim);margin:0 0 18px}
+.welcome .bar{justify-content:center}
+.hint{color:var(--dim);font-family:system-ui,sans-serif;text-align:center;margin-top:8vh}
+.map{display:grid;grid-template-columns:repeat(32,1fr);gap:1px;width:100%;max-width:640px;margin:10px 0}
+.map button{aspect-ratio:1;min-width:0;padding:0;border:0;border-radius:2px;background:var(--raise)}
+.map button:disabled{opacity:1}
+.map button.has,.key.has{background:var(--accent)}
+.map button.has:hover{filter:brightness(1.3)}
+.map button.edited,.key.edited{background:var(--val)}
+.key{display:inline-block;width:12px;height:12px;margin:0 4px 0 12px;background:var(--raise);vertical-align:-1px}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:14px;width:min(520px,94vw);padding:18px}
+dialog::backdrop{background:#0008}
+dialog h3{margin:0 0 6px}
+dialog label{display:block;margin:10px 0;color:var(--dim)}
+dialog input,dialog select,dialog textarea{display:block;width:100%;margin-top:4px}
+textarea{height:150px;font-family:ui-monospace,monospace}
+#err{color:var(--danger);min-height:1.4em}
+@media(max-width:700px){header{padding:8px;gap:6px}.bar{gap:6px}.brand{display:none}#openAs{flex:1;min-width:150px}.push{margin-left:0!important}main{flex-direction:column}#side{width:auto;height:26%;border-right:0;border-bottom:1px solid var(--line)}#tree{padding:8px}.val{max-width:45vw}button,select,input{padding:6px 9px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1 class="brand">Web NBT Editor</h1>
+<h1 class="brand">
+  <a href="https://currypirate.github.io">by currypirate</a>
+</h1>
+
+    <button id="openFile">Open file</button>
+    <button id="openFolder">Open folder</button>
+    <button id="newBtn">New</button>
+    <select id="openAs" title="Edition of the files you open" aria-label="Edition of the files you open"><option value="auto">Open as: Auto detect</option><option value="java">Open as: Java</option><option value="eagler">Open as: Eaglercraft</option><option value="lce">Open as: Legacy Console</option><option value="bedrock">Open as: Bedrock</option><option value="pocket">Open as: Pocket Edition</option><option value="education">Open as: Education</option><option value="pi">Open as: Pi Edition</option></select>
+    <button id="save" class="primary push" disabled>Save / download</button>
+    <input type="file" id="file" multiple hidden>
+    <input type="file" id="folder" webkitdirectory hidden>
+  </div>
+  <div class="bar" id="tools">
+    <input id="search" placeholder="Search this tree" aria-label="Search this tree">
+    <button id="find">Find next</button>
+    <span class="bar push" id="settings" hidden>
+      <select id="endian" title="Edition to save this file for" aria-label="Edition to save this file for"><option value="java">Save as: Java</option><option value="eagler">Save as: Eaglercraft</option><option value="lce">Save as: Legacy Console</option><option value="bedrock">Save as: Bedrock</option><option value="pocket">Save as: Pocket Edition</option><option value="education">Save as: Education</option><option value="pi">Save as: Pi Edition</option></select>
+      <select id="comp" title="Compression"><option value="gzip">GZip</option><option value="deflate">Zlib</option><option value="none">None</option></select>
+      <label><input type="checkbox" id="header"> level.dat header</label>
+    </span>
+  </div>
+</header>
+<nav id="tabs" aria-label="Open files" hidden></nav>
+<main>
+  <div id="side" hidden><input id="filter" placeholder="Filter files" aria-label="Filter files"><div id="list"></div></div>
+  <div id="tree"></div>
+</main>
+<footer id="status" role="status">Ready</footer>
+
+<dialog id="dlg">
+  <form id="form">
+    <h3 id="dtitle"></h3>
+    <label id="lType">Type <select id="dType"></select></label>
+    <label id="lName">Name <input id="dName" autocomplete="off"></label>
+    <label id="lVal">Value <textarea id="dVal" spellcheck="false"></textarea></label>
+    <div id="err"></div>
+    <div class="bar"><button type="submit">OK</button><button type="button" id="cancel">Cancel</button></div>
+  </form>
+</dialog>
+
+<script>
+"use strict";
+/* ===== NBT core ===== */
+const TYPES=["End","Byte","Short","Int","Long","Float","Double","ByteArray","String","List","Compound","IntArray","LongArray"];
+const ARRAYS={7:[Int8Array,1,"Int8"],11:[Int32Array,4,"Int32"],12:[BigInt64Array,8,"BigInt64"]};
+
+function decodeString(b,le){
+  if(le){ // Bedrock: UTF-8. Keep raw bytes if invalid so nothing is corrupted.
+    try{return new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(b)}catch(e){return b.slice()}
+  }
+  let s="",i=0; // Java: modified UTF-8
+  while(i<b.length){
+    const a=b[i++];
+    if(a<0x80)s+=String.fromCharCode(a);
+    else if((a&0xE0)===0xC0&&i<b.length)s+=String.fromCharCode((a&31)<<6|(b[i++]&63));
+    else if((a&0xF0)===0xE0&&i+1<b.length){const c=b[i++],d=b[i++];s+=String.fromCharCode((a&15)<<12|(c&63)<<6|(d&63))}
+    else return b.slice();
+  }
+  return s;
+}
+function encodeString(s,le){
+  if(s instanceof Uint8Array)return s;
+  if(le)return new TextEncoder().encode(s);
+  const o=[];
+  for(let i=0;i<s.length;i++){
+    const c=s.charCodeAt(i);
+    if(c>0&&c<0x80)o.push(c);
+    else if(c<0x800)o.push(0xC0|c>>6,0x80|c&63);
+    else o.push(0xE0|c>>12,0x80|c>>6&63,0x80|c&63);
+  }
+  return new Uint8Array(o);
+}
+
+function parse(bytes,le,partial){
+  const dv=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  let p=0;
+  const need=n=>{if(n<0||p+n>bytes.length)throw new Error("Unexpected end of data")};
+  const num=(kind,size)=>{need(size);const v=dv["get"+kind](p,le);p+=size;return v};
+  const str=()=>{const n=num("Uint16",2);need(n);const s=decodeString(bytes.subarray(p,p+n),le);p+=n;return s};
+  const count=min=>{const n=Math.max(0,num("Int32",4));need(n*min);return n};
+  function payload(type,depth){
+    if(depth>512)throw new Error("Nested too deeply");
+    switch(type){
+      case 1:return{type,value:num("Int8",1)};
+      case 2:return{type,value:num("Int16",2)};
+      case 3:return{type,value:num("Int32",4)};
+      case 4:return{type,value:num("BigInt64",8)};
+      case 5:return{type,value:num("Float32",4)};
+      case 6:return{type,value:num("Float64",8)};
+      case 8:return{type,value:str()};
+      case 7:case 11:case 12:{
+        const[A,size,kind]=ARRAYS[type],n=count(size),a=new A(n);
+        for(let i=0;i<n;i++)a[i]=num(kind,size);
+        return{type,value:a};
+      }
+      case 9:{
+        const elem=num("Uint8",1),n=count(elem?1:0);
+        if(!elem&&n)throw new Error("Invalid list");
+        const items=[];
+        for(let i=0;i<n;i++)items.push(payload(elem,depth+1));
+        return{type,elem,value:items};
+      }
+      case 10:{
+        const entries=[];
+        for(;;){
+          const t=num("Uint8",1);
+          if(!t)break;
+          const name=str();
+          entries.push({name,tag:payload(t,depth+1)});
+        }
+        return{type,value:entries};
+      }
+      default:throw new Error("Unknown tag type "+type);
+    }
+  }
+  const type=num("Uint8",1);
+  if(type!==10&&type!==9)throw new Error("Not an NBT file");
+  const name=str();
+  const tag=payload(type,0);
+  if(!partial&&p!==bytes.length)throw new Error((bytes.length-p)+" extra bytes after NBT data");
+  return partial?{name,tag,length:p}:{name,tag};
+}
+
+function serialize(root,le){
+  let buf=new Uint8Array(1024),dv=new DataView(buf.buffer),p=0;
+  const room=n=>{
+    if(p+n<=buf.length)return;
+    const nb=new Uint8Array(Math.max(buf.length*2,p+n));
+    nb.set(buf);buf=nb;dv=new DataView(buf.buffer);
+  };
+  const num=(kind,size,v)=>{room(size);dv["set"+kind](p,v,le);p+=size};
+  const str=s=>{
+    const b=encodeString(s,le);
+    if(b.length>65535)throw new Error("A string is too long");
+    num("Uint16",2,b.length);room(b.length);buf.set(b,p);p+=b.length;
+  };
+  function payload(t){
+    switch(t.type){
+      case 1:num("Int8",1,t.value);break;
+      case 2:num("Int16",2,t.value);break;
+      case 3:num("Int32",4,t.value);break;
+      case 4:num("BigInt64",8,t.value);break;
+      case 5:num("Float32",4,t.value);break;
+      case 6:num("Float64",8,t.value);break;
+      case 8:str(t.value);break;
+      case 7:case 11:case 12:{
+        const[,size,kind]=ARRAYS[t.type];
+        num("Int32",4,t.value.length);
+        for(const v of t.value)num(kind,size,v);
+        break;
+      }
+      case 9:num("Uint8",1,t.elem);num("Int32",4,t.value.length);t.value.forEach(payload);break;
+      case 10:
+        for(const e of t.value){num("Uint8",1,e.tag.type);str(e.name);payload(e.tag)}
+        num("Uint8",1,0);
+    }
+  }
+  num("Uint8",1,root.tag.type);str(root.name);payload(root.tag);
+  return buf.slice(0,p);
+}
+
+async function pipe(bytes,stream){
+  return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+}
+
+async function load(bytes,mode){
+  let comp="none";
+  if(bytes[0]===0x1f&&bytes[1]===0x8b)comp="gzip";
+  else if(bytes[0]===0x78&&((bytes[0]<<8|bytes[1])%31===0))comp="deflate";
+  if(comp!=="none")bytes=await pipe(bytes,new DecompressionStream(comp));
+  let header=null;
+  if(mode!=="java"&&bytes.length>8){
+    const dv=new DataView(bytes.buffer,bytes.byteOffset);
+    if(dv.getUint32(4,true)===bytes.length-8&&(bytes[8]===10||bytes[8]===9)){
+      header=dv.getUint32(0,true);bytes=bytes.subarray(8);
+    }
+  }
+  const tries=mode==="java"?[false]:mode==="bedrock"||header!==null?[true]:[false,true];
+  let last;
+  for(const le of tries){
+    try{return{root:parse(bytes,le),le,comp,header}}catch(e){last=e}
+  }
+  throw last;
+}
+
+async function build(root,le,comp,header){
+  let out=serialize(root,le);
+  if(header!==null){
+    const h=new Uint8Array(out.length+8),dv=new DataView(h.buffer);
+    dv.setUint32(0,header,true);dv.setUint32(4,out.length,true);h.set(out,8);out=h;
+  }
+  if(comp!=="none")out=await pipe(out,new CompressionStream(comp));
+  return out;
+}
+
+/* ===== values ===== */
+function parseValue(type,text){
+  const t=text.trim();
+  const int=(s,bits)=>{
+    if(!/^[+-]?\d+$/.test(s))throw new Error('"'+s+'" is not a whole number');
+    const v=BigInt(s),lim=1n<<BigInt(bits-1);
+    if(v<-lim||v>=lim)throw new Error(s+" is out of range ("+(-lim)+" to "+(lim-1n)+")");
+    return bits===64?v:Number(v);
+  };
+  if(type===1)return int(t,8);
+  if(type===2)return int(t,16);
+  if(type===3)return int(t,32);
+  if(type===4)return int(t,64);
+  if(type===5||type===6){
+    const v=Number(t);
+    if(t===""||(Number.isNaN(v)&&t!=="NaN"))throw new Error("Not a number");
+    return v;
+  }
+  if(type===8)return text;
+  if(ARRAYS[type]){
+    const bits=ARRAYS[type][1]*8;
+    const parts=t===""?[]:t.split(/[\s,]+/).filter(Boolean);
+    return ARRAYS[type][0].from(parts.map(s=>int(s,bits)));
+  }
+}
+const showString=s=>s instanceof Uint8Array?"<binary "+s.length+" bytes>":s;
+function preview(t){
+  if(t.type===10)return t.value.length+" entries";
+  if(t.type===9)return t.value.length+" × "+TYPES[t.elem];
+  if(ARRAYS[t.type])return"["+Array.from(t.value.slice(0,8)).join(", ")+(t.value.length>8?", …":"")+"] ("+t.value.length+")";
+  return String(showString(t.value));
+}
+function newTag(type){
+  if(type===10)return{type,value:[]};
+  if(type===9)return{type,elem:0,value:[]};
+  if(ARRAYS[type])return{type,value:new ARRAYS[type][0](0)};
+  return{type,value:type===4?0n:type===8?"":0};
+}
+
+/* ===== helpers ===== */
+const latin=b=>{let s="";for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return s};
+const unlatin=s=>Uint8Array.from(s,c=>c.charCodeAt(0)&255);
+const join=list=>{const o=new Uint8Array(list.reduce((n,a)=>n+a.length,0));let p=0;for(const a of list){o.set(a,p);p+=a.length}return o};
+const view=b=>new DataView(b.buffer,b.byteOffset,b.byteLength);
+const pack=(le,...pairs)=>{const o=new Uint8Array(pairs.reduce((n,p)=>n+p[0],0)),d=view(o);let p=0;for(const[s,v]of pairs){s===1?d.setUint8(p,v):s===2?d.setUint16(p,v,le):d.setUint32(p,v,le);p+=s}return o};
+function crcTable(poly){const t=new Uint32Array(256);for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=c&1?poly^(c>>>1):c>>>1;t[i]=c}return t}
+const T32=crcTable(0xEDB88320),T32C=crcTable(0x82F63B78);
+const crc=(b,t=T32)=>{let c=-1;for(let i=0;i<b.length;i++)c=t[(c^b[i])&255]^(c>>>8);return(~c)>>>0};
+
+/* ===== ZIP (.zip .mcworld .mctemplate) ===== */
+function readZip(b){
+  const d=view(b);
+  let e=b.length-22;
+  while(e>=0&&d.getUint32(e,true)!==0x06054b50)e--;
+  if(e<0)throw new Error("Not a valid zip file");
+  const count=d.getUint16(e+10,true);let p=d.getUint32(e+16,true);
+  if(count===65535||p===0xffffffff)throw new Error("Zip64 archives are not supported");
+  const out=[];
+  for(let i=0;i<count;i++){
+    if(d.getUint32(p,true)!==0x02014b50)throw new Error("Damaged zip directory");
+    const flags=d.getUint16(p+8,true),method=d.getUint16(p+10,true),time=d.getUint32(p+12,true),sum=d.getUint32(p+16,true);
+    const csize=d.getUint32(p+20,true),usize=d.getUint32(p+24,true),n=d.getUint16(p+28,true),x=d.getUint16(p+30,true),c=d.getUint16(p+32,true),off=d.getUint32(p+42,true);
+    const nameBytes=b.slice(p+46,p+46+n);
+    if(flags&1)throw new Error("Encrypted zips are not supported");
+    const start=off+30+d.getUint16(off+26,true)+d.getUint16(off+28,true);
+    const name=new TextDecoder().decode(nameBytes);
+    out.push({name,nameBytes,flags:flags&~8,method,time,sum,usize,comp:b.subarray(start,start+csize),changed:null});
+    p+=46+n+x+c;
+  }
+  return out;
+}
+async function zipData(f){
+  if(f.changed)return f.changed;
+  if(f.method===0)return f.comp;
+  if(f.method!==8)throw new Error("Unsupported zip compression method "+f.method);
+  return pipe(f.comp,new DecompressionStream("deflate-raw"));
+}
+async function writeZip(files){
+  const parts=[],dir=[];let off=0;
+  if(files.length>65534)throw new Error("Too many files for a zip");
+  for(const f of files){
+    let{comp,method,sum,usize}=f;
+    const nameBytes=f.nameBytes||new TextEncoder().encode(f.name),flags=f.nameBytes?f.flags:0x800,time=f.time||0x00210000;
+    if(f.changed){
+      sum=crc(f.changed);usize=f.changed.length;
+      method=f.name.endsWith("/")?0:8;
+      comp=method?await pipe(f.changed,new CompressionStream("deflate-raw")):f.changed;
+    }
+    const common=[[2,20],[2,flags],[2,method],[4,time],[4,sum],[4,comp.length],[4,usize],[2,nameBytes.length],[2,0]];
+    parts.push(pack(true,[4,0x04034b50],...common),nameBytes,comp);
+    dir.push(pack(true,[4,0x02014b50],[2,20],...common,[2,0],[2,0],[2,0],[4,0],[4,off]),nameBytes);
+    off+=30+nameBytes.length+comp.length;
+    if(off>0xfffffff0)throw new Error("Zip would be larger than 4 GB");
+  }
+  const cd=join(dir);
+  return join([...parts,cd,pack(true,[4,0x06054b50],[2,0],[2,0],[2,files.length],[2,files.length],[4,cd.length],[4,off],[2,0])]);
+}
+
+/* ===== Eaglercraft EPK ===== */
+async function readEpk(b){
+  const magic=latin(b.subarray(0,8));let p=8;
+  if(magic==="EAGPKG$$"){
+    if(latin(b.subarray(-8))!==":::YEE:>")throw new Error("EPK is missing its end marker");
+    const skip=n=>{p+=n};
+    const vers=latin(b.subarray(p+1,p+1+b[p]));if(!vers.startsWith("ver2."))throw new Error("Unknown EPK version");
+    skip(1+b[p]);skip(1+b[p]);skip(2+view(b).getUint16(p));skip(8);
+    const countAt=p;let count=view(b).getUint32(p);p+=4;
+    const type=String.fromCharCode(b[p++]);
+    const comp={G:"gzip",Z:"deflate","0":"none"}[type];if(!comp)throw new Error("Unknown EPK compression");
+    let s=b.subarray(p,b.length-8);if(comp!=="none")s=await pipe(s,new DecompressionStream(comp));
+    const files=[],d=view(s);let q=0;
+    while(count--){
+      const kind=latin(s.subarray(q,q+4));q+=4;
+      const n=s[q++],name=latin(s.subarray(q,q+n));q+=n;
+      const len=d.getUint32(q);q+=4;
+      let data;
+      if(kind==="FILE"){
+        data=s.subarray(q+4,q+len-1);
+        if(crc(data)!==d.getUint32(q))throw new Error("Bad checksum in EPK: "+name);
+        q+=len;
+      }else{data=s.subarray(q,q+len);q+=len}
+      if(s[q++]!==62)throw new Error("Damaged EPK");
+      files.push({kind,name,data,changed:null});
+    }
+    return{files,old:false,head:b.slice(0,countAt),comp,type};
+  }
+  if(magic==="EAGPKG!!"){
+    const start=p+2+view(b).getUint16(p);
+    const s=await pipe(b.subarray(start),new DecompressionStream("deflate")),d=view(s);let q=0;
+    const utf=()=>{const n=d.getUint16(q);q+=2+n;return latin(s.subarray(q-n,q))};
+    const files=[];
+    for(;;){
+      const tag=utf();if(tag===" end")break;
+      if(tag!=="<file>")throw new Error("Damaged old-style EPK");
+      const name=utf();q+=20;const len=d.getUint32(q);q+=4;
+      files.push({kind:"FILE",name,data:s.subarray(q,q+len),changed:null});q+=len;
+      if(utf()!=="</file>")throw new Error("Damaged old-style EPK");
+    }
+    return{files,old:true,head:b.slice(0,start)};
+  }
+  throw new Error("Not an EPK file");
+}
+async function writeEpk(epk){
+  const parts=[];
+  if(epk.old){
+    const utf=s=>[pack(false,[2,s.length]),unlatin(s)];
+    for(const f of epk.files){
+      const data=f.changed||f.data,hash=new Uint8Array(await crypto.subtle.digest("SHA-1",data));
+      parts.push(...utf("<file>"),...utf(f.name),hash,pack(false,[4,data.length]),data,...utf("</file>"));
+    }
+    parts.push(...utf(" end"));
+    return join([epk.head,await pipe(join(parts),new CompressionStream("deflate"))]);
+  }
+  for(const f of epk.files){
+    const data=f.changed||f.data,isFile=f.kind==="FILE";
+    parts.push(unlatin(f.kind),pack(false,[1,f.name.length]),unlatin(f.name),pack(false,[4,data.length+(isFile?5:0)]));
+    if(isFile)parts.push(pack(false,[4,crc(data)]),data,unlatin(":>"));
+    else parts.push(data,unlatin(">"));
+  }
+  parts.push(unlatin("END$"));
+  let s=join(parts);if(epk.comp!=="none")s=await pipe(s,new CompressionStream(epk.comp));
+  return join([epk.head,pack(false,[4,epk.files.length]),unlatin(epk.type),s,unlatin(":::YEE:>")]);
+}
+
+/* ===== Java region files (.mca .mcr) ===== */
+function readRegion(b){
+  const d=view(b),chunks=new Map();
+  if(b.length<8192)throw new Error("Region file is empty or too short");
+  for(let i=0;i<1024;i++){
+    const loc=d.getUint32(i*4),off=(loc>>>8)*4096;
+    if(!loc)continue;
+    if(off<8192||off+5>b.length)continue;
+    const len=d.getUint32(off);
+    if(len<1||off+4+len>b.length)continue;
+    chunks.set(i,{type:b[off+4],data:b.subarray(off+5,off+4+len),time:d.getUint32(4096+i*4),sectors:loc&255,raw:b.subarray(off,Math.min(b.length,off+(loc&255)*4096))});
+  }
+  return{chunks,original:b};
+}
+const REGION_COMP={1:"gzip",2:"deflate",3:"none"};
+function writeRegion(region){
+  const head=new Uint8Array(8192),d=view(head),body=[];let sector=2;
+  for(const[i,c]of[...region.chunks].sort((a,b)=>a[0]-b[0])){
+    let rec=c.raw,n=c.sectors;
+    if(c.changed){
+      rec=join([pack(false,[4,c.changed.length+1],[1,c.type]),c.changed]);
+      n=Math.ceil(rec.length/4096);
+      if(n>255)throw new Error("A chunk became too large for the region format");
+    }
+    const padded=new Uint8Array(n*4096);padded.set(rec.subarray(0,n*4096));body.push(padded);
+    d.setUint32(i*4,(sector<<8|n)>>>0);d.setUint32(4096+i*4,c.time);sector+=n;
+  }
+  return join([head,...body]);
+}
+
+/* ===== Bedrock LevelDB ===== */
+function reader(b){
+  let p=0;
+  const r={
+    get left(){return b.length-p},
+    byte(){if(p>=b.length)throw new Error("Damaged database file");return b[p++]},
+    varint(){let v=0,m=1,c;do{c=r.byte();v+=(c&127)*m;m*=128}while(c&128);return v},
+    take(n){if(p+n>b.length)throw new Error("Damaged database file");p+=n;return b.subarray(p-n,p)},
+    slice(){return r.take(r.varint())}
+  };
+  return r;
+}
+const u64=(b,o)=>view(b).getUint32(o,true)+view(b).getUint32(o+4,true)*4294967296;
+function logRecords(b){
+  const out=[];let p=0,parts=[];
+  while(p+7<=b.length){
+    const rest=32768-p%32768;
+    if(rest<7){p+=rest;continue}
+    const len=b[p+4]|b[p+5]<<8,type=b[p+6];
+    if(!type&&!len){p+=rest;continue}
+    if(p+7+len>b.length)break; // unfinished final write
+    const data=b.subarray(p+7,p+7+len);p+=7+len;
+    if(type===1){out.push(data);parts=[]}
+    else if(type===2)parts=[data];
+    else if(type===3)parts.push(data);
+    else if(type===4){parts.push(data);out.push(join(parts));parts=[]}
+  }
+  return out;
+}
+async function tableBlock(b,off,size){
+  const type=b[off+size],data=b.subarray(off,off+size);
+  if(type===0)return data;
+  if(type===2)return pipe(data,new DecompressionStream("deflate"));
+  if(type===4)return pipe(data,new DecompressionStream("deflate-raw"));
+  throw new Error("Unsupported database compression type "+type);
+}
+function blockEntries(b,each){
+  const restarts=view(b).getUint32(b.length-4,true);
+  const r=reader(b.subarray(0,b.length-4-4*restarts));
+  let key=new Uint8Array(0);
+  while(r.left){
+    const shared=r.varint(),own=r.varint(),vlen=r.varint();
+    key=join([key.subarray(0,shared),r.take(own)]);
+    each(key,r.take(vlen));
+  }
+}
+async function readTable(b,each){
+  if(b.length<48||latin(b.subarray(-8))!==latin(Uint8Array.of(0x57,0xfb,0x80,0x8b,0x24,0x75,0x47,0xdb)))throw new Error("Not a LevelDB table");
+  const f=reader(b.subarray(b.length-48));f.varint();f.varint();
+  const off=f.varint(),size=f.varint(),handles=[];
+  blockEntries(await tableBlock(b,off,size),(k,v)=>{const r=reader(v);handles.push([r.varint(),r.varint()])});
+  for(const[o,s]of handles)blockEntries(await tableBlock(b,o,s),(k,v)=>each(k.subarray(0,k.length-8),u64(k,k.length-8),v));
+}
+const CHUNK_TAGS={49:"Block entities",50:"Entities",51:"Pending ticks",58:"Random ticks"};
+const isSubChunk=k=>(k.length===10&&k[8]===47)||(k.length===14&&k[12]===47);
+/* files: Map of file name (inside db/) to an async getter */
+async function readDb(files){
+  const current=latin(await files.get("CURRENT")()).trim();
+  if(!files.has(current))throw new Error("Database manifest is missing");
+  const live=new Set();let logNo=0,prevLog=0,next=0,maxSeq=0;
+  for(const rec of logRecords(await files.get(current)())){
+    const r=reader(rec);
+    while(r.left){
+      const tag=r.varint();
+      if(tag===1)r.slice();
+      else if(tag===2)logNo=r.varint();
+      else if(tag===3)next=r.varint();
+      else if(tag===4)maxSeq=Math.max(maxSeq,r.varint());
+      else if(tag===5){r.varint();r.slice()}
+      else if(tag===6){r.varint();live.delete(r.varint())}
+      else if(tag===7){r.varint();live.add(r.varint());r.varint();r.slice();r.slice()}
+      else if(tag===9)prevLog=r.varint();
+      else throw new Error("Unknown database manifest entry");
+    }
+  }
+  const data=new Map();
+  const put=(key,seq,type,value)=>{
+    maxSeq=Math.max(maxSeq,seq);
+    if(isSubChunk(key))return; // block data is not plain NBT
+    const k=latin(key),old=data.get(k);
+    if(!old||seq>=old.seq)data.set(k,{seq,value:type?value:null});
+  };
+  const byNumber=new Map();let maxFile=next;
+  for(const name of files.keys()){
+    const m=name.match(/^(?:MANIFEST-)?(\d+)(\.(ldb|sst|log))?$/);
+    if(!m)continue;
+    maxFile=Math.max(maxFile,+m[1]);
+    if(m[3])byNumber.set(+m[1]+"."+(m[3]==="log"?"log":"table"),name);
+  }
+  for(const n of live){
+    const name=byNumber.get(n+".table");
+    if(!name)throw new Error("Database table "+n+" is missing");
+    await readTable(await files.get(name)(),(k,tag,v)=>put(k,Math.floor(tag/256),tag%256,v));
+  }
+  for(const[id,name]of byNumber){
+    const n=parseInt(id);
+    if(!id.endsWith(".log")||(n<logNo&&n!==prevLog))continue;
+    for(const rec of logRecords(await files.get(name)())){
+      const r=reader(rec),head=r.take(12);
+      let seq=u64(head,0),count=view(head).getUint32(8,true);
+      while(count--){
+        const type=r.byte(),key=r.slice();
+        put(key,seq++,type,type?r.slice():null);
+      }
+    }
+  }
+  return{data,maxSeq,newLog:String(maxFile+1).padStart(6,"0")+".log"};
+}
+/* New values go into a fresh write-ahead log; existing database files are left untouched. */
+function writeLog(edits,seq){
+  const vint=v=>{const o=[];while(v>127){o.push(v%128|128);v=Math.floor(v/128)}o.push(v);return Uint8Array.from(o)};
+  const batch=[pack(true,[4,seq%4294967296],[4,Math.floor(seq/4294967296)],[4,edits.size])];
+  for(const[k,v]of edits)batch.push(Uint8Array.of(1),vint(k.length),unlatin(k),vint(v.length),v);
+  const rec=join(batch),out=[];let p=0,used=0,first=true;
+  do{
+    let room=32768-used;
+    if(room<7){out.push(new Uint8Array(room));used=0;room=32768}
+    const n=Math.min(room-7,rec.length-p),last=p+n===rec.length;
+    const type=first&&last?1:first?2:last?4:3,frag=rec.subarray(p,p+n);
+    const c=crc(join([Uint8Array.of(type),frag]),T32C);
+    const masked=(((c>>>15)|(c<<17))+0xa282ead8)>>>0;
+    out.push(pack(true,[4,masked],[2,n],[1,type]),frag);
+    p+=n;used+=7+n;first=false;
+  }while(p<rec.length);
+  return join(out);
+}
+function keyLabel(k){
+  const b=unlatin(k);
+  if(/^[\x20-\x7e]+$/.test(k))return k; // named keys; real chunk keys contain non-text bytes
+  if((b.length===9&&CHUNK_TAGS[b[8]])||(b.length===13&&CHUNK_TAGS[b[12]])){
+    const d=view(b),dim=b.length===13?d.getInt32(8,true):0;
+    return"chunk "+d.getInt32(0,true)+","+d.getInt32(4,true)+" "+(["overworld","nether","end"][dim]||"dim "+dim)+" · "+CHUNK_TAGS[b[b.length-1]];
+  }
+  const hex=a=>[...a].map(x=>x.toString(16).padStart(2,"0")).join("");
+  if(k.startsWith("actorprefix"))return"entity "+hex(b.subarray(11));
+  return"key "+hex(b);
+}
+
+/* ===== Legacy Console Edition ===== */
+function rleDecode(b,size){
+  const out=new Uint8Array(size);let i=0,o=0;
+  while(i<b.length&&o<size){
+    const v=b[i++];
+    if(v!==255){out[o++]=v;continue}
+    const n=b[i++];
+    const value=n<3?255:b[i++];
+    out.fill(value,o,o+n+1);o=Math.min(size,o+n+1);
+  }
+  if(o!==size)throw new Error("Damaged run-length data");
+  return out;
+}
+function rleEncode(b){
+  const out=[];
+  for(let i=0;i<b.length;){
+    const v=b[i];let n=1;
+    while(n<256&&b[i+n]===v)n++;
+    if(n>=4)out.push(255,n-1,v);
+    else if(v===255)out.push(255,n-1);
+    else for(let k=0;k<n;k++)out.push(v);
+    i+=n;
+  }
+  return Uint8Array.from(out);
+}
+/* PS Vita: a zero byte is followed by how many zeros it stands for */
+function vitaDecode(b,size){
+  const out=new Uint8Array(size);let o=0;
+  for(let i=0;i<b.length&&o<size;i++){
+    if(b[i])out[o++]=b[i];else o+=b[++i]||0;
+  }
+  return out;
+}
+function vitaEncode(b){
+  const out=[];
+  for(let i=0;i<b.length;){
+    if(b[i]){out.push(b[i++]);continue}
+    let n=0;while(n<255&&i<b.length&&!b[i]){n++;i++}
+    out.push(0,n);
+  }
+  return Uint8Array.from(out);
+}
+/* the file table inside a save: returns null if the bytes are not one */
+function readListing(b){
+  if(b.length<12)return null;
+  const d=view(b);
+  for(const le of[false,true]){
+    const table=d.getUint32(0,le),oldest=d.getUint16(8,le),latest=d.getUint16(10,le);
+    let count=d.getUint32(4,le);
+    const size=latest<=1?136:144;
+    if(latest<=1){if(count%136)continue;count/=136}
+    if(!count||count>32768||latest>13||oldest>latest||table<12||table+count*size>b.length)continue;
+    const files=[];
+    for(let i=0;i<count;i++){
+      const p=table+i*size,n=d.getUint32(p+128,le),off=d.getUint32(p+132,le);
+      if(n&&(off<12||off+n>b.length))break;
+      let name="";
+      for(let c=0;c<64;c++){const u=d.getUint16(p+c*2,le);if(!u)break;name+=String.fromCharCode(u)}
+      files.push({name,entry:b.slice(p,p+size),data:b.subarray(off,off+n),offset:off,changed:null});
+    }
+    if(files.length===count)return{files,le,head:b.slice(0,12),entrySize:size};
+  }
+  return null;
+}
+function writeListing(s){
+  const parts=[],entries=new Map();let off=12;
+  for(const f of[...s.files].sort((a,b)=>a.offset-b.offset)){
+    const data=f.changed||f.data,e=f.entry.slice(),d=view(e);
+    d.setUint32(128,data.length,s.le);d.setUint32(132,off,s.le);
+    entries.set(f,e);parts.push(data);off+=data.length;
+  }
+  const head=s.head.slice(),d=view(head);
+  d.setUint32(0,off,s.le);
+  return join([head,...parts,...s.files.map(f=>entries.get(f))]);
+}
+/* whole-save compression differs between consoles */
+async function readLce(b){
+  let s=readListing(b);
+  if(s)return{...s,wrap:"none"};
+  if(b.length<16)return null;
+  const d=view(b),attempts=[];
+  if(!d.getUint32(0)){
+    for(const sizeLe of[false,true]){
+      const size=d.getUint32(4,sizeLe);
+      if(!size||size>0x20000000)continue;
+      if(b[8]===0x78)attempts.push(["zlib",sizeLe,()=>pipe(b.subarray(8),new DecompressionStream("deflate"))]);
+      else attempts.push(["vita",sizeLe,async()=>vitaDecode(b.subarray(8),size)]);
+    }
+    attempts.push(["ps3",false,()=>pipe(b.subarray(12),new DecompressionStream("deflate-raw"))]);
+  }
+  for(const[wrap,sizeLe,run]of attempts){
+    try{
+      const raw=await run();
+      s=readListing(raw);
+      if(s)return{...s,wrap,sizeLe,prefix:b.slice(0,wrap==="ps3"?12:8)};
+    }catch(e){/* try the next layout */}
+  }
+  return null;
+}
+async function writeLce(s){
+  const raw=writeListing(s);
+  if(s.wrap==="none")return raw;
+  const prefix=s.prefix.slice();
+  view(prefix).setUint32(4,raw.length,s.sizeLe);
+  if(s.wrap==="vita")return join([prefix,vitaEncode(raw)]);
+  return join([prefix,await pipe(raw,new CompressionStream(s.wrap==="ps3"?"deflate-raw":"deflate"))]);
+}
+
+/* ----- console region files and chunks ----- */
+function readLceRegion(b,le){
+  if(b.length<8192)throw new Error("Region file is empty or too short");
+  const d=view(b),chunks=new Map();
+  for(let i=0;i<1024;i++){
+    const loc=d.getUint32(i*4,le),off=(loc>>>8)*4096;
+    if(off<8192||off+8>b.length)continue;
+    chunks.set(i,{time:d.getUint32(4096+i*4,le),raw:b.subarray(off,Math.min(b.length,off+(loc&255)*4096))});
+  }
+  return{chunks,original:b,lce:true,le};
+}
+function writeLceRegion(region){
+  const le=region.le,head=new Uint8Array(8192),d=view(head),body=[];let sector=2;
+  for(const[i,c]of[...region.chunks].sort((a,b)=>a[0]-b[0])){
+    const rec=c.changed||c.raw,n=Math.ceil(rec.length/4096);
+    if(n>255)throw new Error("A chunk became too large for the region format");
+    const padded=new Uint8Array(n*4096);padded.set(rec);body.push(padded);
+    d.setUint32(i*4,(sector<<8|n)>>>0,le);d.setUint32(4096+i*4,c.time,le);sector+=n;
+  }
+  return join([head,...body]);
+}
+const zlibAt=(b,p)=>(b[p]&15)===8&&(b[p]<<8|b[p+1])%31===0;
+async function readLceChunk(rec,le){
+  const d=view(rec),word=d.getUint32(0,le),length=word&0x0fffffff,rle=word>>>31===1;
+  const ps3=!zlibAt(rec,8),start=ps3?12:8;
+  if(!length||start+length>rec.length)throw new Error("Damaged chunk");
+  const size=d.getUint32(4,le);
+  let data;
+  try{data=await pipe(rec.subarray(start,start+length),new DecompressionStream(ps3?"deflate-raw":"deflate"))}
+  catch(e){throw new Error("This chunk uses compression that is not supported (Xbox 360 uses LZX)")}
+  if(rle)data=rleDecode(data,size);
+  // older chunks are NBT throughout; newer ones are binary blocks followed by an NBT section
+  for(let p=0;p+4<=data.length;p++){
+    if(data[p]!==10||data[p+1]||data[p+2])continue;
+    let r;try{r=parse(data.subarray(p),false,true)}catch(e){continue}
+    const tail=data.slice(p+r.length);
+    if(tail.every(x=>!x))return{root:{name:r.name,tag:r.tag},le:false,comp:"none",header:null,
+      chunk:{prefix:data.slice(0,p),tail,word,le,ps3}};
+  }
+  throw new Error("No NBT data found in this chunk");
+}
+async function writeLceChunk(doc){
+  const{prefix,tail,word,le,ps3}=doc.chunk;
+  const plain=join([prefix,serialize(doc.root,false),tail]);
+  const stage=word>>>31?rleEncode(plain):plain;
+  const packed=await pipe(stage,new CompressionStream(ps3?"deflate-raw":"deflate"));
+  const flags=(((word&0xf0000000)>>>0)+packed.length)>>>0;
+  const head=ps3?pack(le,[4,flags],[4,plain.length],[4,stage.length]):pack(le,[4,flags],[4,plain.length]);
+  return join([head,packed]);
+}
+
+/* ===== NBT documents ===== */
+async function openNbt(bytes,mode){
+  if(latin(bytes.subarray(0,4))==="ENT\0"&&bytes.length>12){ // Pocket Edition 0.x entities.dat
+    const r=await load(bytes.subarray(12),"bedrock");
+    return{...r,ent:view(bytes).getUint32(4,true)};
+  }
+  try{return await load(bytes,mode)}
+  catch(e){
+    if(mode==="java")throw e;
+    try{return openMany(bytes)}catch(x){throw e}
+  }
+}
+/* several little-endian roots stored back to back (Bedrock database records) */
+function openMany(bytes){
+  const items=[],names=new WeakMap();let p=0;
+  while(p<bytes.length){
+    const r=parse(bytes.subarray(p),true,true);
+    if(r.tag.type!==10)throw new Error("Not an NBT record");
+    items.push(r.tag);names.set(r.tag,r.name);p+=r.length;
+  }
+  if(!items.length)throw new Error("Empty record");
+  return{root:{name:"",tag:{type:9,elem:10,value:items}},le:true,comp:"none",header:null,many:names};
+}
+async function encodeNbt(doc){
+  if(doc.many)return join(doc.root.tag.value.map(tag=>serialize({name:doc.many.get(tag)??"",tag},true)));
+  if(doc.ent!==undefined){
+    const body=serialize(doc.root,true);
+    return join([unlatin("ENT\0"),pack(true,[4,doc.ent],[4,body.length]),body]);
+  }
+  return build(doc.root,doc.le,doc.comp,doc.header);
+}
+/* ===== UI ===== */
+const LITTLE=new Set(["bedrock","pocket","education","pi"]);
+const modeFor=v=>v==="auto"?"auto":LITTLE.has(v)?"bedrock":"java";
+if(typeof document!=="undefined"){
+const $=id=>document.getElementById(id);
+let ws=null,doc=null,lastHit=-1,active=null;
+const tabs=[];
+const open=new WeakSet(),limits=new WeakMap();
+const isBox=t=>t.type===9||t.type===10;
+const children=t=>t.type===10?t.value.map((e,i)=>({key:e.name,tag:e.tag,i})):t.value.map((tag,i)=>({key:i,tag,i}));
+const status=m=>$("status").textContent=m;
+function el(tag,cls,text){
+  const e=document.createElement(tag);
+  if(cls)e.className=cls;
+  if(text!==undefined)e.textContent=text;
+  return e;
+}
+function btn(label,title,fn){
+  const b=el("button",null,label);b.type="button";b.title=title;b.onclick=fn;return b;
+}
+function touch(){if(doc){doc.dirty=true;ws.dirty=true;renderTabs();renderList()}}
+function editionOf(d){
+  if(d.version&&LITTLE.has(d.version)===d.le)return d.version;
+  const pick=$("openAs").value;
+  if(pick!=="auto"&&LITTLE.has(pick)===d.le)return pick;
+  if(!d.le&&ws.kind==="lce")return"lce";
+  if(!d.le&&ws.kind==="epk")return"eagler";
+  return d.le?"bedrock":"java";
+}
+
+/* ----- tabs: one per open file, chunk or map; each belongs to what was opened (ws) ----- */
+function activate(tab){
+  if(active)active.scroll=$("tree").scrollTop;
+  if(ws!==tab?.ws)$("filter").value="";
+  active=tab;ws=tab?tab.ws:null;lastHit=-1;
+  doc=tab?.type==="doc"?ws.docs.get(tab.key):null;
+  if(ws)ws.map=tab.type==="map"?tab.key:null;
+  renderTabs();renderList();render();
+  $("tree").scrollTop=tab?.scroll||0;
+}
+function openTab(w,type,key){
+  let tab=tabs.find(t=>t.ws===w&&t.type===type&&t.key===key);
+  if(!tab){
+    tab=tabs.find(t=>t.ws===w&&t.type==="home");
+    if(tab)Object.assign(tab,{type,key,scroll:0});
+    else tabs.push(tab={ws:w,type,key});
+  }
+  activate(tab);
+}
+function closeTab(tab){
+  const last=!tabs.some(t=>t!==tab&&t.ws===tab.ws);
+  if(last&&tab.ws.dirty&&!confirm("Close "+tab.ws.name+" without saving your changes?"))return;
+  const i=tabs.indexOf(tab);
+  tabs.splice(i,1);
+  if(tab===active){active=null;activate(tabs[Math.min(i,tabs.length-1)]||null)}
+  else renderTabs();
+}
+function renderTabs(){
+  const bar=$("tabs"),many=new Set(tabs.map(t=>t.ws)).size>1;
+  bar.hidden=!tabs.length;
+  bar.replaceChildren(...tabs.map(t=>{
+    const d=t.type==="doc"?t.ws.docs.get(t.key):null;
+    let label=t.type==="doc"?baseOf(d.label):t.type==="map"?"Map: "+baseOf(t.key):t.ws.name;
+    if(many&&t.type!=="home"&&t.ws.kind!=="single")label+=" ("+baseOf(t.ws.name)+")";
+    const full=t.ws.name+(t.type==="home"?"":" › "+(d?d.label:t.key));
+    const dirty=d?d.dirty:t.ws.dirty;
+    const box=el("div","tab"+(t===active?" on":""));
+    const name=btn((dirty?"● ":"")+label,full,()=>activate(t));name.className="name-btn";
+    if(t===active)name.setAttribute("aria-current","page");
+    const x=btn("×","Close "+label,()=>closeTab(t));x.className="x";x.setAttribute("aria-label","Close "+label);
+    box.append(name,x);
+    box.onauxclick=e=>{if(e.button===1)closeTab(t)};
+    return box;
+  }));
+  bar.querySelector(".on")?.scrollIntoView({block:"nearest",inline:"nearest"});
+}
+
+/* ----- tree ----- */
+function render(){
+  const y=$("tree").scrollTop;
+  $("tree").replaceChildren();
+  if(!doc&&ws?.map)$("tree").append(regionMap(ws.map));
+  if(doc?.id.startsWith("mca:")){
+    const path=doc.id.slice(4,doc.id.lastIndexOf("|"));
+    $("tree").append(btn("← Chunk map","Back to the region map",()=>showMap(path)));
+  }
+  if(doc)$("tree").append(node(doc.root.tag,doc.many?"records":showString(doc.root.name)||"(root)",null,0));
+  $("settings").hidden=!doc||!!doc.many||doc.ent!==undefined||!!doc.fixed;
+  if(doc){$("endian").value=editionOf(doc);$("comp").value=doc.comp;$("header").checked=doc.header!==null}
+  $("save").disabled=!ws;
+  $("tools").hidden=!doc;
+  if(!ws)$("tree").append(welcome());
+  else if(!doc&&!ws.map)$("tree").append(el("div","hint","Pick a file from the list to view it."));
+  $("tree").scrollTop=y;
+}
+function node(tag,label,parent,index){
+  const wrap=el("div"),row=el("div","row");
+  const tw=el("span","tw",isBox(tag)?(open.has(tag)?"▼":"▶"):"");
+  const toggle=()=>{open.has(tag)?open.delete(tag):open.add(tag);render()};
+  tw.onclick=toggle;
+  const val=el("span","val",preview(tag));
+  val.onclick=isBox(tag)?toggle:()=>editTag(tag,parent,index);
+  row.append(tw,el("span","badge t"+tag.type,TYPES[tag.type]),el("span","name",label+":"),val);
+  const acts=el("span","acts");
+  if(isBox(tag))acts.append(btn("+","Add a tag",()=>addTag(tag)));
+  if(parent){
+    acts.append(btn("✎","Edit",()=>editTag(tag,parent,index)));
+    acts.append(btn("✕","Delete",()=>{
+      if(!confirm("Delete "+label+"?"))return;
+      if(doc.many&&parent===doc.root.tag&&parent.value.length===1){status("A database record needs at least one entry");return}
+      parent.value.splice(index,1);touch();render();
+    }));
+  }
+  row.append(acts);wrap.append(row);
+  wrap.tagRef=tag;
+  if(isBox(tag)&&open.has(tag)){
+    const kids=el("div","kids"),list=children(tag),max=limits.get(tag)||300;
+    for(const c of list.slice(0,max))kids.append(node(c.tag,tag.type===10?showString(c.key):"["+c.i+"]",tag,c.i));
+    if(list.length>max)kids.append(btn("Show more ("+(list.length-max)+" left)","",()=>{limits.set(tag,max+300);render()}));
+    const add=btn(tag.type===10?"+ Add entry":"+ Add item","Add to "+label,()=>addTag(tag));
+    add.className="addrow";
+    kids.append(add);
+    wrap.append(kids);
+  }
+  return wrap;
+}
+
+function welcome(){
+  const box=el("div","welcome"),buttons=el("div","bar");
+  const main=btn("Open file","",()=>$("file").click());main.className="primary";
+  buttons.append(main,btn("Open folder","",()=>$("folder").click()),btn("New file","",newFile));
+  box.append(el("h2",null,"Drop a world or file here"),
+    el("p",null,"NBT files, world folders, .zip, .mcworld, .epk and Legacy Console saves. Nothing is uploaded."),buttons);
+  return box;
+}
+
+/* ----- add / edit dialog ----- */
+let submit=null;
+function dialog(title,{types,name,value},onOk){
+  $("dtitle").textContent=title;
+  $("err").textContent="";
+  $("lType").hidden=!types;
+  if(types)$("dType").replaceChildren(...types.map(i=>{const o=el("option",null,TYPES[i]);o.value=i;return o}));
+  $("lName").hidden=name===undefined;
+  $("dName").value=name??"";
+  $("lVal").hidden=value===undefined;
+  $("dVal").value=value??"";
+  const sync=()=>{
+    if(!types)return;
+    const t=+$("dType").value;
+    $("lVal").hidden=t===9||t===10;
+    $("dVal").value=t===8||t===9||t===10||ARRAYS[t]?"":"0";
+  };
+  $("dType").onchange=sync;sync();
+  submit=onOk;
+  $("dlg").showModal();
+}
+$("form").onsubmit=e=>{
+  e.preventDefault();
+  try{submit();$("dlg").close();touch();render()}
+  catch(x){$("err").textContent=x.message}
+};
+$("cancel").onclick=()=>$("dlg").close();
+function checkName(parent,name,self){
+  if(parent.value.some((e,i)=>i!==self&&e.name===name))throw new Error("That name is already used here");
+}
+function editTag(tag,parent,index){
+  const named=parent&&parent.type===10;
+  const entry=named?parent.value[index]:null;
+  const hasValue=!isBox(tag)&&!(tag.value instanceof Uint8Array);
+  if(!named&&!hasValue)return;
+  const oldName=named?showString(entry.name):undefined;
+  const oldValue=hasValue?(ARRAYS[tag.type]?Array.from(tag.value).join(", "):String(tag.value)):undefined;
+  dialog("Edit "+TYPES[tag.type],{name:oldName,value:oldValue},()=>{
+    const newName=$("dName").value;
+    const renamed=named&&newName!==oldName;
+    if(renamed)checkName(parent,newName,index);
+    // textareas normalise line endings, so only rewrite a value the user changed
+    if(hasValue&&$("dVal").value!==oldValue.replace(/\r\n?/g,"\n"))tag.value=parseValue(tag.type,$("dVal").value);
+    if(renamed)entry.name=newName;
+  });
+}
+function addTag(box){
+  const fixed=box.type===9&&box.value.length;
+  dialog("Add tag",{types:fixed?[box.elem]:[1,2,3,4,5,6,7,8,9,10,11,12],name:box.type===10?"":undefined,value:""},()=>{
+    if(doc.many&&box===doc.root.tag&&+$("dType").value!==10)throw new Error("Records must be Compounds");
+    const type=+$("dType").value,tag=newTag(type);
+    if(!isBox(tag))tag.value=parseValue(type,$("dVal").value);
+    if(box.type===10){
+      const name=$("dName").value;
+      checkName(box,name,-1);
+      box.value.push({name,tag});
+    }else{box.elem=type;box.value.push(tag)}
+    open.add(box);
+  });
+}
+
+/* ----- workspace ----- */
+// ws.files: [{path, get(), set(bytes)}]
+function makeWorkspace(kind,name,files,pack){
+  return{kind,name,files,pack,docs:new Map(),regions:new Map(),dbs:new Map(),expanded:new Set(),shown:new Map()};
+}
+const lower=p=>p.toLowerCase();
+const dirOf=p=>p.slice(0,p.lastIndexOf("/")+1);
+const baseOf=p=>p.slice(p.lastIndexOf("/")+1);
+
+async function workspaceFrom(list){ // list: [{path, file}]
+  if(list.length===1){
+    const{path,file}=list[0],bytes=new Uint8Array(await file.arrayBuffer()),magic=latin(bytes.subarray(0,8));
+    if(magic.startsWith("PK\x03\x04")){
+      const z=readZip(bytes);
+      return makeWorkspace("zip",path,z.filter(f=>!f.name.endsWith("/")).map(f=>({path:f.name,get:()=>zipData(f),set:b=>f.changed=b})),
+        async adds=>writeZip([...z,...adds.map(a=>({name:a.path,changed:a.bytes}))]));
+    }
+    if(magic.startsWith("EAGPKG")){
+      const epk=await readEpk(bytes);
+      return makeWorkspace("epk",path,epk.files.filter(f=>f.kind==="FILE").map(f=>({path:f.name,get:async()=>f.changed||f.data,set:b=>f.changed=b})),
+        async()=>writeEpk(epk));
+    }
+    const save=await readLce(bytes);
+    if(save){
+      return makeWorkspace("lce",path,save.files.map(f=>({path:f.name,lce:{le:save.le},get:async()=>f.changed||f.data,set:b=>f.changed=b})),
+        async()=>writeLce(save));
+    }
+    let current=bytes;
+    return makeWorkspace("single",path,[{path,get:async()=>current,set:b=>current=b}],async()=>current);
+  }
+  const folder=list[0].path.includes("/")?list[0].path.split("/")[0]:"files";
+  const entries=list.map(({path,file})=>{
+    const e={path,file,changed:null};
+    e.get=async()=>e.changed||new Uint8Array(await file.arrayBuffer());
+    e.set=b=>e.changed=b;return e;
+  });
+  // zip the folder's contents, not the folder itself, so a world can be imported directly
+  const inside=p=>p.startsWith(folder+"/")?p.slice(folder.length+1):p;
+  const isBedrock=entries.some(e=>inside(e.path)==="db/CURRENT");
+  return makeWorkspace("folder",folder+(isBedrock?".mcworld":".zip"),entries,async adds=>{
+    const out=[];
+    for(const e of [...entries,...adds])out.push({name:inside(e.path),changed:e.bytes||await e.get()});
+    return writeZip(out);
+  });
+}
+async function openList(list){
+  if(!list.length)return;
+  // separately picked files get their own tabs; a folder (or a loose Bedrock db) stays together
+  const together=list.some(x=>x.path.includes("/")||x.path==="CURRENT");
+  const groups=together?[list]:list.map(x=>[x]),failed=[];
+  status("Reading…");
+  for(const group of groups){
+    try{
+      const w=await workspaceFrom(group);
+      openTab(w,"home",w.name);
+      status(w.kind==="single"?w.name:w.name+": "+w.files.length+" files. Pick one on the left.");
+      const first=w.kind==="single"?w.files[0]:w.files.find(f=>baseOf(lower(f.path))==="level.dat");
+      if(first)await openItem(first);
+    }catch(e){failed.push((together?"the folder":group[0].path)+": "+e.message)}
+  }
+  if(failed.length)status("Could not open "+failed.join("; "));
+}
+
+/* ----- region chunk map ----- */
+function regionOrigin(path){
+  const m=path.slice(path.lastIndexOf("/")+1).match(/r\.(-?\d+)\.(-?\d+)\./);
+  return m?[m[1]*32,m[2]*32]:[0,0];
+}
+function regionMap(path){
+  const{file,region}=ws.regions.get(path),[ox,oz]=regionOrigin(path);
+  const box=el("div"),grid=el("div","map"),legend=el("div");
+  box.append(el("div",null,path+": "+region.chunks.size+" of 1024 chunks. X goes right, Z goes down. Top left is chunk "+ox+","+oz+"."));
+  for(let i=0;i<1024;i++){
+    const c=region.chunks.get(i),x=ox+i%32,z=oz+(i>>5);
+    const edited=c&&(c.changed||ws.docs.get("mca:"+path+"|"+i)?.dirty);
+    const cell=btn("","chunk "+x+","+z+" (blocks "+x*16+","+z*16+" to "+(x*16+15)+","+(z*16+15)+")",()=>openChunk(file,i));
+    if(!c){cell.disabled=true;cell.title+=" - not generated"}
+    else{
+      cell.className=edited?"has edited":"has";
+      if(c.time)cell.title+=" - saved "+new Date(c.time*1000).toLocaleString();
+    }
+    cell.setAttribute("aria-label",cell.title);
+    grid.append(cell);
+  }
+  for(const[cls,text]of[["has","saved chunk"],["edited","edited"],["","empty"]])legend.append(el("span","key "+cls),text);
+  box.append(grid,legend);
+  return box;
+}
+function showMap(path){
+  ws.expanded.add("mca:"+path);
+  openTab(ws,"map",path);
+  status(path+": click a green square to open that chunk");
+}
+
+/* ----- file list ----- */
+const isRegion=p=>/\.mc[ar]$/i.test(p);
+const isDbMarker=p=>baseOf(p)==="CURRENT";
+const isDbPart=(path,dbDirs)=>dbDirs.some(d=>path.startsWith(d)&&!path.slice(d.length).includes("/")&&/^(CURRENT|LOCK|LOG(\.old)?|MANIFEST-\d+|\d+\.(ldb|log|sst))$/.test(path.slice(d.length)));
+function renderList(){
+  const list=$("list"),scroll=list.scrollTop;list.replaceChildren();
+  $("side").hidden=!ws||(ws.kind==="single"&&!isRegion(ws.name));
+  if(!ws)return;
+  const q=lower($("filter").value);
+  const dbDirs=ws.files.filter(f=>isDbMarker(f.path)).map(f=>dirOf(f.path));
+  const rows=[];
+  const row=(label,id,depth,click)=>{
+    const b=btn(label,label,click);b.className="item"+(doc&&doc.id===id?" sel":"");
+    b.style.paddingLeft=8+depth*14+"px";
+    if(ws.docs.get(id)?.dirty)b.textContent="● "+label;
+    rows.push(b);
+  };
+  const expander=(label,id,load,kids,onOpen)=>{
+    const isOpen=ws.expanded.has(id);
+    row((isOpen?"▼ ":"▶ ")+label,id,0,async()=>{
+      // an open region whose map is not on screen shows the map instead of collapsing
+      if(isOpen&&!(onOpen&&(doc||ws.map!==id.slice(4)))){ws.expanded.delete(id);renderList();return}
+      status("Reading "+label+"…");
+      try{await load();ws.expanded.add(id);status(label+" opened");renderList();onOpen?.()}
+      catch(e){status("Could not read "+label+": "+e.message)}
+    });
+    if(isOpen){
+      const all=kids().filter(([l])=>!q||lower(l).includes(q)),max=ws.shown.get(id)||500;
+      for(const[l,cid,click]of all.slice(0,max))row(l,cid,1,click);
+      if(all.length>max)rows.push(btn("Show more ("+(all.length-max)+" left)","",()=>{ws.shown.set(id,max+1000);renderList()}));
+    }
+  };
+  for(const f of ws.files){
+    if(isDbPart(f.path,dbDirs))continue;
+    if(isRegion(f.path)){
+      const id="mca:"+f.path;
+      expander(f.path,id,()=>loadRegion(f),()=>[...ws.regions.get(f.path).region.chunks.keys()].sort((a,b)=>a-b).map(i=>{
+        const m=baseOf(f.path).match(/r\.(-?\d+)\.(-?\d+)\./),x=(m?m[1]*32:0)+i%32,z=(m?m[2]*32:0)+(i>>5);
+        return["chunk "+x+","+z,id+"|"+i,()=>openChunk(f,i)];
+      }),()=>showMap(f.path));
+    }else if(!q||lower(f.path).includes(q))row(f.path,"file:"+f.path,0,()=>openItem(f));
+  }
+  for(const d of dbDirs){
+    const id="db:"+d;
+    expander((d||"db/")+" (Bedrock database)",id,()=>loadDb(d),()=>[...ws.dbs.get(d).data]
+      .filter(([k,v])=>v.value&&v.value[0]===10)
+      .map(([k])=>[keyLabel(k),id+"|"+k,()=>openRecord(d,k)])
+      .sort((a,b)=>a[0].localeCompare(b[0])));
+  }
+  list.append(...rows);list.scrollTop=scroll;
+}
+async function loadRegion(f){
+  const w=ws;if(!w.regions.has(f.path)){const b=await f.get();w.regions.set(f.path,{file:f,region:f.lce?readLceRegion(b,f.lce.le):readRegion(b)})}
+}
+async function loadDb(dir){
+  const w=ws;
+  if(w.dbs.has(dir))return;
+  const files=new Map(w.files.filter(f=>f.path.startsWith(dir)&&!f.path.slice(dir.length).includes("/")).map(f=>[f.path.slice(dir.length),f.get]));
+  const db=await readDb(files);db.edits=new Map();
+  w.dbs.set(dir,db);
+}
+function show(d){open.add(d.root.tag);openTab(d.ws,"doc",d.id)}
+async function openWith(id,label,read,extra){
+  const w=ws;
+  try{
+    let d=w.docs.get(id);
+    if(!d){
+      d=await read();
+      Object.assign(d,{id,label,ws:w,dirty:false},extra);
+      w.docs.set(id,d);
+    }
+    show(d);
+    status(label+" ("+(d.le?"Bedrock little-endian":"Java big-endian")+", "+d.comp+")");
+  }catch(e){status("Could not open "+label+": "+e.message)}
+}
+async function openItem(f){
+  if(isRegion(f.path)){
+    try{await loadRegion(f);showMap(f.path)}
+    catch(e){status("Could not open "+f.path+": "+e.message)}
+    return;
+  }
+  return openWith("file:"+f.path,f.path,async()=>openNbt(await f.get(),modeFor($("openAs").value)),{write:b=>f.set(b)});
+}
+function openChunk(f,i){
+  const region=ws.regions.get(f.path).region,c=region.chunks.get(i);
+  if(region.lce){
+    return openWith("mca:"+f.path+"|"+i,f.path+" chunk "+i,async()=>readLceChunk(c.changed||c.raw,region.le),
+      {fixed:true,write:async(b,d)=>c.changed=await writeLceChunk(d)});
+  }
+  return openWith("mca:"+f.path+"|"+i,f.path+" chunk "+i,async()=>{
+    if(c.type&128)throw new Error("This oversized chunk is stored in a separate .mcc file, which is not supported");
+    const comp=REGION_COMP[c.type];
+    if(!comp)throw new Error("Unsupported chunk compression (type "+c.type+", e.g. LZ4)");
+    let b=c.data;if(comp!=="none")b=await pipe(b,new DecompressionStream(comp));
+    return{...await load(b,"java"),comp:"none",inner:comp};
+  },{fixed:true,write:async b=>{
+    c.changed=c.type===3?b:await pipe(b,new CompressionStream(REGION_COMP[c.type]));
+  }});
+}
+function openRecord(dir,k){
+  const db=ws.dbs.get(dir);
+  return openWith("db:"+dir+"|"+k,keyLabel(k),async()=>openMany(db.data.get(k).value),{write:b=>db.edits.set(k,b)});
+}
+let newCount=0;
+function newFile(){
+  const name="new"+(newCount++?newCount:"")+".nbt";
+  let current=new Uint8Array(0);
+  const f={path:name,get:async()=>current,set:b=>current=b};
+  const w=makeWorkspace("single",name,[f],async()=>current);w.dirty=true;
+  const pick=$("openAs").value,le=LITTLE.has(pick);
+  const d={id:"file:"+name,label:name,ws:w,root:{name:"",tag:newTag(10)},le,comp:le?"none":"gzip",header:null,dirty:true,write:b=>f.set(b)};
+  w.docs.set(d.id,d);show(d);status("New empty NBT file");
+}
+
+/* ----- saving ----- */
+async function saveAll(){
+  const w=ws;
+  if(!w)return;
+  status("Saving…");
+  try{
+    for(const d of w.docs.values())if(d.dirty)await d.write(d.chunk?null:await encodeNbt(d),d);
+    for(const{file,region}of w.regions.values())
+      if([...region.chunks.values()].some(c=>c.changed))await file.set(region.lce?writeLceRegion(region):writeRegion(region));
+    const adds=[];
+    for(const[dir,db]of w.dbs){
+      if(!db.edits.size)continue;
+      const path=dir+db.newLog,bytes=writeLog(db.edits,db.maxSeq+1);
+      const existing=w.files.find(f=>f.path===path); // only present if a folder added it earlier
+      if(existing)existing.set(bytes);else adds.push({path,bytes});
+    }
+    const out=await w.pack(adds);
+    const a=el("a");
+    a.href=URL.createObjectURL(new Blob([out]));a.download=baseOf(w.name);
+    document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+    w.dirty=false;for(const d of w.docs.values())d.dirty=false;
+    renderTabs();renderList();status("Saved "+a.download+" to your downloads");
+  }catch(e){status("Save failed: "+e.message)}
+}
+
+/* ----- input ----- */
+const fromInput=files=>[...files].map(f=>({path:f.webkitRelativePath||f.name,file:f}));
+async function walkEntry(entry,prefix,out){
+  if(entry.isFile)out.push({path:prefix+entry.name,file:await new Promise((ok,no)=>entry.file(ok,no))});
+  else{
+    const r=entry.createReader();
+    for(;;){
+      const batch=await new Promise((ok,no)=>r.readEntries(ok,no));
+      if(!batch.length)break;
+      for(const e of batch)await walkEntry(e,prefix+entry.name+"/",out);
+    }
+  }
+}
+$("file").onchange=e=>{openList(fromInput(e.target.files));e.target.value=""};
+$("folder").onchange=e=>{openList(fromInput(e.target.files));e.target.value=""};
+addEventListener("dragover",e=>e.preventDefault());
+addEventListener("drop",async e=>{
+  e.preventDefault();
+  const entries=[...e.dataTransfer.items].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
+  const plain=fromInput(e.dataTransfer.files);
+  try{
+    if(!entries.some(x=>x.isDirectory))return openList(plain);
+    const out=[];for(const x of entries)await walkEntry(x,"",out);
+    openList(out);
+  }catch(x){status("Could not read the dropped folder: "+x.message)}
+});
+addEventListener("beforeunload",e=>{if(tabs.some(t=>t.ws.dirty)){e.preventDefault();e.returnValue=""}});
+$("newBtn").onclick=newFile;
+$("openFile").onclick=()=>$("file").click();
+$("openFolder").onclick=()=>$("folder").click();
+$("save").onclick=saveAll;
+$("filter").oninput=renderList;
+$("endian").onchange=()=>{doc.version=$("endian").value;doc.le=LITTLE.has(doc.version);touch()};
+$("comp").onchange=()=>{doc.comp=$("comp").value;touch()};
+$("header").onchange=()=>{doc.header=$("header").checked?10:null;touch()};
+
+/* ----- search within the open tree ----- */
+function find(){
+  const q=$("search").value.toLowerCase();
+  if(!q||!doc)return;
+  const hits=[];
+  (function walk(tag,name,path){
+    const here=[...path,tag];
+    const text=String(name)+" "+(isBox(tag)||ARRAYS[tag.type]?"":showString(tag.value));
+    if(text.toLowerCase().includes(q))hits.push(here);
+    if(isBox(tag))for(const c of children(tag))walk(c.tag,tag.type===10?showString(c.key):"",here);
+  })(doc.root.tag,showString(doc.root.name),[]);
+  if(!hits.length){status("No matches");return}
+  lastHit=(lastHit+1)%hits.length;
+  const path=hits[lastHit];
+  for(let i=0;i<path.length-1;i++){
+    open.add(path[i]);
+    const at=children(path[i]).findIndex(c=>c.tag===path[i+1]);
+    if(at>=(limits.get(path[i])||300))limits.set(path[i],at+1);
+  }
+  render();
+  const target=[...$("tree").querySelectorAll("div")].find(d=>d.tagRef===path[path.length-1]);
+  if(target){target.firstChild.classList.add("hit");target.firstChild.scrollIntoView({block:"center"})}
+  status("Match "+(lastHit+1)+" of "+hits.length);
+}
+$("find").onclick=find;
+$("search").onkeydown=e=>{if(e.key==="Enter")find()};
+$("search").oninput=()=>lastHit=-1;
+render();
+}
+</script>
+</body>
+</html>
